@@ -1,0 +1,8 @@
+{
+  "name": "sdlc-agents",
+  "description": "Reusable SDLC team: autopilot story queue, a lead procedure with parallel developers, planner, reviewers, spec-verifier, repo map and knowledge refresh, plus quality checklists.",
+  "version": "0.7.0",
+  "author": {
+    "name": "mohamedmonsif"
+  }
+}

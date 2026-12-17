@@ -1,0 +1,11 @@
+{
+  "name": "mm-tools",
+  "owner": { "name": "mohamedmonsif" },
+  "plugins": [
+    {
+      "name": "sdlc-agents",
+      "source": "./",
+      "description": "Reusable SDLC agents and skills (autopilot)."
+    }
+  ]
+}

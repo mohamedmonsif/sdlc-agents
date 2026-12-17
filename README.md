@@ -1,0 +1,94 @@
+# sdlc-agents (v0.7)
+
+A reusable AI development team for any project: a lead that plans, builds in parallel, tests, reviews and
+opens one PR per story, plus the quality rules it works by.
+
+## What's inside
+**Skills**
+| Skill | Use |
+| --- | --- |
+| `sdlc-setup` | Asks which agents and extras to use in this project, saves `.claude/sdlc-settings.md` |
+| `autopilot` | Works through your story queue, 2 stories per run, notifies your phone |
+| `deliver-story` | One story → one PR, with a team of agents (`/deliver-story <ID> [--auto]`) |
+| `update-knowledge` | After merges: refreshes `.claude/repo-map.md` so agents stop re-exploring |
+| `repo-map` | What the repo map is and what goes in it |
+| `ui-mocks` | Design vs Built screenshots in UI PRs (mock first if no design) |
+| `design-diagrams` | Sequence, class, ER, state and flow diagrams in Mermaid, in the plan and the PR |
+| `engineering-standards` | The bar every change must meet: simplicity, errors, operability, performance, compatibility |
+| `testing-strategy`, `review-checklist`, `security-checklist`, `open-pr`, `db-migrations`, `api-design`, `money-handling`, `ui-build`, `ui-quality` | Quality rules the agents follow |
+
+**Agents** (all with turn limits, so a stuck agent stops instead of burning usage)
+| Agent | Model / effort | Job |
+| --- | --- | --- |
+| planner | Opus / high | Plan split into parallel parts, contract between parts, open questions. Has memory |
+| backend-developer, frontend-developer, mobile-developer | Sonnet / medium | One part each, in its own worktree, tests first. Separate memory per layer |
+| developer | Sonnet / medium | Any other part: infra, data, scripts, CI |
+| qa-engineer | Sonnet / medium | Adds missing tests only. Has memory |
+| code-reviewer | Sonnet / medium | Bugs, tests, spec match. Read-only |
+| security-reviewer | Opus / high | Only when sensitive paths change. Read-only |
+| ui-reviewer | Sonnet / medium | Only when screens change. Read-only |
+| spec-verifier | Haiku / low | Ticks every acceptance criterion, runs all tests once |
+
+## How it saves tokens and works alone
+- The lead never reads code; agents return reports under 25–30 lines.
+- Agents read `.claude/repo-map.md` instead of exploring; `/update-knowledge` keeps it current.
+- Agents with memory save repo lessons in `.claude/agent-memory/` (commit this folder).
+- Quiet test output, round limits (3 test rounds, 2 review rounds), then a draft PR instead of looping.
+- Security and UI reviewers run only when their paths change.
+
+## How it layers with a project
+The plugin holds rules true in any project. Each project keeps only what is special to it in `CLAUDE.md`,
+`.claude/repo-map.md`, `.claude/sdlc-settings.md`, `.claude/skills` and `.claude/agents`. Project rules win;
+a project agent with the same name takes priority.
+
+Note: plugin agents ignore `permissionMode`, so you may get more permission prompts. Allow your test
+and git commands in the project's `.claude/settings.json` to work with fewer prompts.
+
+## Install on your PC (all projects)
+```
+/plugin marketplace add mohamedmonsif/sdlc-agents
+/plugin install sdlc-agents@mm-tools
+```
+Update later with `/plugin marketplace update mm-tools`.
+
+## Turn it on for a project (also in cloud sessions)
+Add to the project's `.claude/settings.json`:
+```json
+{
+  "extraKnownMarketplaces": {
+    "mm-tools": { "source": { "source": "github", "repo": "mohamedmonsif/sdlc-agents" } }
+  },
+  "enabledPlugins": { "sdlc-agents@mm-tools": true }
+}
+```
+
+## First run in a new project
+The first `autopilot` or `/deliver-story` asks which agents and extras you want (or run `/sdlc-setup`).
+1. `/update-knowledge` to create `.claude/repo-map.md`.
+2. Optional `.claude/sdlc-settings.md` (queue order, check commands, quiet test commands, sensitive areas, limits).
+3. `autopilot`, or `/deliver-story <ID>` for a single story.
+
+Example `.claude/sdlc-settings.md` for Rasya:
+```
+Agents: planner on; qa-engineer on; spec-verifier on; code-reviewer on; security-reviewer on; ui-reviewer on
+Parts: backend, web, mobile
+Extras: design-diagrams on; ui-mocks on; learn-from-reviews on; repo-map on
+Notifications: ntfy
+Queue order: follow docs/specs/08-delivery-plan.md, then docs/specs/04-workstreams.md
+Story procedure: story-workflow skill
+Check commands: ./gradlew check; ./gradlew integrationTest; pnpm -r test
+Quiet test command per part: backend ./gradlew :backend:test -q; web pnpm --filter web test --silent
+Always ask about: money, KYC, identity, permissions, personal data, security, CI
+Skip labels: needs-input, in-progress, parked, spec-removed
+Stories per run: 2
+Max PRs waiting for review: 3
+```
+
+## Story dependencies
+Add one line to each story in your specs (and so in its issue): `Depends on: M03-S00, C05` (story IDs,
+contract IDs or `#issue` numbers), or `Depends on: none`. Autopilot then only starts stories whose
+dependencies are merged and works on the next ready story meanwhile.
+
+## Notifications
+Install the ntfy app, subscribe to a private topic, and set `CLAUDE_NTFY_TOPIC` on your PC
+(or as an environment variable in your cloud environment, with `ntfy.sh` allowed).

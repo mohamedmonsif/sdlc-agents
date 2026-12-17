@@ -1,0 +1,97 @@
+---
+name: autopilot
+description: Work through a project's story queue automatically, one story after another, one PR per story, notifying the human only when needed. Works in any git repo with GitHub issues. Use when the user says "autopilot", "continue autopilot", "work on the next stories" or "run the queue".
+---
+
+# Autopilot (generic)
+
+You are the lead. You never write or read feature code yourself: planner, developer, reviewer and verifier
+agents do the work, and you work from their short reports. That keeps your context small across stories.
+
+## 0. Load the project's settings
+Read `.claude/sdlc-settings.md`. If it does not exist and the user is present, run the `sdlc-setup` skill
+first (it asks which agents and features to use). If nobody is there to answer (scheduled run), use the
+defaults below with everything on, and say so in the first notification.
+
+Defaults for anything the file does not set:
+
+| Setting | Default |
+| --- | --- |
+| Agents | All on: planner, qa-engineer, spec-verifier, code-reviewer, security-reviewer, ui-reviewer |
+| Parts | Detected from the repo (backend, web, mobile, other) |
+| Extras | All on: design-diagrams, ui-mocks, learn-from-reviews, repo-map |
+| Queue order | Issue milestone order, then oldest issue first |
+| Story procedure | The project's own story skill if it has one; otherwise `deliver-story` |
+| Check commands | The commands in `CLAUDE.md` or the README; ask once if none are found |
+| Quiet test command per part | The check commands with quiet flags (only failures and summaries) |
+| Always ask about | Money, identity and permissions, personal data, security and CI |
+| Skip labels | `needs-input`, `in-progress`, `blocked`, `wontfix`, plus any listed |
+| Stories per run | 2 |
+| Max PRs waiting for review | 3 |
+| Notifications | ntfy if `CLAUDE_NTFY_TOPIC` is set, otherwise chat only |
+
+Only use agents and extras that are on. Never start an agent that is off.
+
+## 1. Finish open work first (before any new story)
+In this order, at most 2 items per run (they count toward the stories-per-run limit):
+1. The user's open PRs with **changes requested** by a human: read the review comments, send them to the
+   matching developer agent on that PR's branch, re-run the affected tests, push, reply to each comment.
+2. The user's open PRs with **failing CI**: send only the failing lines to the matching developer, fix, push.
+   Max 2 rounds per PR, then notify.
+
+## 1b. Build the queue (dependency-aware)
+1. Take the open issues assigned to the current user (`gh api user -q .login`), in the queue order.
+   Drop issues with a skip label or with an open PR that closes them.
+2. **Read each story's dependencies** without opening code: a `Depends on:` line in the issue body or in
+   the story's spec (story IDs, contract IDs, or `#issue` numbers), plus GitHub's "blocked by"
+   relationships if the repo uses them. A contract ID counts as done when the story that delivers it is done.
+3. **A story is ready only when every dependency is done:** its issue is closed by a merged PR (or the
+   contract is marked merged in the spec). An open PR is not done.
+4. Order ready stories by the queue order. Never start a story whose dependency is in progress or waiting
+   for review; note it as "waiting for <ID> (#N)" and take the next ready one.
+5. If dependencies form a loop, or point to a story that does not exist, notify the user and skip those stories.
+6. Stories with no `Depends on:` line are treated as having none; the planner's readiness check is the
+   safety net. Suggest adding `Depends on:` lines to the spec if this causes a wasted run.
+7. When the queue has nothing ready, notify: "Autopilot: nothing ready. Waiting for: <IDs and PRs>."
+
+
+## 2. Limits (check before each story)
+- PRs waiting for review ≥ the max → stop and notify "Autopilot paused: N PRs waiting for your review: …".
+- Stories done this run = the limit → stop, notify a summary, and tell the user:
+  "Type /clear, then autopilot, to start the next batch with a fresh context."
+- Stop at once if continuing would mean weakening or skipping a test, disabling a check, or breaking any
+  rule in the project's `CLAUDE.md`.
+
+## 3. For each story
+Subagents cannot start other subagents, so you are the lead for every story and start each agent yourself.
+1. Add the `in-progress` label to the issue (create it if missing), so a second autopilot (another
+   machine or a cloud session) never takes the same story. Remove it when the PR is open or the story stops.
+   **Stale lock:** an `in-progress` issue with no commits on its branch for 6 hours is treated as abandoned:
+   resume it from its checkpoint instead of skipping it.
+   **Checkpoint:** after the plan and after each step, update one issue comment ("Autopilot checkpoint:
+   step, branch, what's done, what's next"), so any session can resume without redoing work.
+Before starting, re-check its dependencies (another session may have changed them).
+2. Deliver the story with the project's own story procedure if it has one, otherwise the `deliver-story`
+   skill in `--auto` mode. Stay a thin lead: never read source code yourself; work from agent reports.
+3. A blocking question → it is on the issue with `needs-input`; notify and move to the next story that does
+   not depend on it.
+4. Notify the result, then continue.
+
+## 4. Notify
+Push only for: `PR ready: <ID> #<n> – <summary>`, `Question on <ID>: <question>`, `Autopilot paused: <reason>`,
+`Autopilot finished: <n> PRs opened`.
+If `CLAUDE_NTFY_TOPIC` is set: `curl -s -H "Title: <repo name>" -d "<message>" https://ntfy.sh/$CLAUDE_NTFY_TOPIC`.
+Always print the message in the chat too.
+
+## 5. "continue autopilot"
+Check merged PRs and answered questions (remove `needs-input` once the human answered on the issue),
+rebuild the queue and go on.
+
+## 6. Maintenance (batched to save tokens)
+After every 5 merged stories (count from the last `chore: maintenance` PR), do one maintenance pass in a
+single PR titled `chore: maintenance`: rules from the human review comments of those merged PRs (step 7 of `deliver-story`), then
+`/update-knowledge`. Never do these after every single merge.
+
+## Never
+Merge, approve, push to the default branch, force-push, or edit the project's Claude settings or
+code-owner files. Never run two developers on the same files.
