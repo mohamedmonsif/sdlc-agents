@@ -1,4 +1,4 @@
-# sdlc-agents (v0.7)
+# sdlc-agents (v0.7.2)
 
 A reusable AI development team for any project: a lead that plans, builds in parallel, tests, reviews and
 opens one PR per story, plus the quality rules it works by.
@@ -35,6 +35,9 @@ opens one PR per story, plus the quality rules it works by.
 - Agents with memory save repo lessons in `.claude/agent-memory/` (commit this folder).
 - Quiet test output, round limits (3 test rounds, 2 review rounds), then a draft PR instead of looping.
 - Security and UI reviewers run only when their paths change.
+- Tests run the quiet way: the full log goes to a file and agents read only failures and the summary.
+  The full suite runs once per story; reviewers and the verifier reuse its result.
+- Every PR adds its new modules and helpers to the repo map, so the next story doesn't have to explore.
 
 ## How it layers with a project
 The plugin holds rules true in any project. Each project keeps only what is special to it in `CLAUDE.md`,

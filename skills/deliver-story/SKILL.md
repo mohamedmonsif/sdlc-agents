@@ -46,8 +46,9 @@ mobile → `mobile-developer`, anything else (infra, data, scripts, CI) → `dev
   worktrees and the `wt/` branches.
 
 ## 3. Test
-- Run the project's formatter and linter with auto-fix, then the full check commands once, quietly
-  (only failures and summaries). Style is never left for reviewers.
+- Run the project's formatter and linter with auto-fix, then the full check commands **once**, the quiet way
+  (`testing-strategy` → Quiet runs). This is the only full run: reviewers and the spec-verifier reuse its
+  summary. Run it again only if code changed after it. Style is never left for reviewers.
 - Send each failure to the owning developer with only the failure lines. **Max 3 rounds.**
 
 ## 4. Review (run the needed reviewers at the same time)
@@ -58,13 +59,19 @@ mobile → `mobile-developer`, anything else (infra, data, scripts, CI) → `dev
   "security review skipped: no sensitive paths" in the PR.
 - Send BLOCKERs to the owning developer; re-run only that part's tests and only the reviewer that raised it.
   **Max 2 rounds**, then open a draft PR listing what remains.
-- If tests look thin, run `qa-engineer` once (if on).
+- `qa-engineer` (if on) runs **only** when one of these is true, never by default:
+  the spec-verifier (or your criteria check) finds a criterion without a test; a developer reports a
+  criterion as not tested; the story has 3+ parts; or the story touches money. Then run it once, telling it
+  exactly which criteria or paths lack tests, so it adds only those.
 
 ## 5. Verify
-If on, run `spec-verifier`, passing it the latest test summary so it does not re-run tests. Any `[ ]` goes back to its developer once; still unmet → draft PR. If it is off, list each criterion with the test the developer reported for it.
+If on, run `spec-verifier`, passing it the latest test summary and the developers' CRITERIA lines so it
+does not re-run tests or re-derive the mapping. Any `[ ]` goes back to its developer once; still unmet → draft PR. If it is off, list each criterion with the test the developer reported for it.
 
 ## 6. Pull request (`open-pr` skill)
 If `ui-mocks` is on, for UI stories take the Built screenshots and add the Design vs Built section (`ui-mocks` skill).
+Add each developer's NEW REUSABLE lines to `.claude/repo-map.md` → Code map in the same PR (one line each,
+no other map changes), so the next story starts with a current map.
 If `design-diagrams` is on, first update the plan's diagrams with the developers' reported changes (`design-diagrams` skill), so they match what was built.
 Push and `gh pr create` with: summary, a **Design** section with the diagrams, `Closes #<issue>`, spec-verifier checklist, test summary,
 reviewer findings and fixes, assumptions, rollout and rollback notes, the ADR draft if the plan has one,
