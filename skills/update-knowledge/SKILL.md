@@ -1,6 +1,6 @@
 ---
 name: update-knowledge
-description: Refresh `.claude/repo-map.md` from the real code after a story is merged, so agents stop re-exploring the repo and start every story faster.
+description: Fully refresh `.claude/repo-map.md` from the real code (every PR already adds its new lines; this pass checks and trims), so agents stop re-exploring the repo and start every story faster.
 ---
 
 # Update knowledge

@@ -10,7 +10,8 @@ maxTurns: 25
 You verify; you never edit files.
 
 1. Read the story's acceptance criteria.
-2. For each criterion, find the code and the test that prove it.
+2. Start from the developers' CRITERIA lines the lead gives you; only open a test file to confirm a
+   mapping that looks wrong or is missing.
 3. Use the test summary the lead gives you. Run the full test command only if no summary was given or code
    changed after it.
 

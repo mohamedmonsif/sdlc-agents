@@ -1,11 +1,13 @@
 {
   "name": "mm-tools",
-  "owner": { "name": "mohamedmonsif" },
+  "owner": {
+    "name": "mohamedmonsif"
+  },
   "plugins": [
     {
       "name": "sdlc-agents",
       "source": "./",
-      "description": "Reusable SDLC agents and skills (autopilot)."
+      "description": "Reusable SDLC team: autopilot story queue, parallel developers, planner, reviewers, spec-verifier, repo map and quality checklists."
     }
   ]
 }

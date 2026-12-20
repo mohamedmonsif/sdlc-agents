@@ -27,8 +27,10 @@ your acceptance criteria. `cd` to your worktree first and work only there.
    and permission cases. Run just those new tests once and confirm they fail for the right reason.
 3. **Implement** the simplest design that passes them (`engineering-standards`). Edit only files of your
    part. Copy the structure of the closest existing code.
-4. **Green and clean.** Run your part's tests with quiet output until green. Run the project's formatter and
-   linter with auto-fix on the files you changed. Never weaken, skip or delete a test, or disable a check.
+4. **Green and clean.** While fixing, re-run only the failing test or test class. When it passes, run your
+   part's whole suite once. Always run tests the quiet way (`testing-strategy` → Quiet runs): full log to a
+   file, read only failures and the summary. Run the project's formatter and linter with auto-fix on the
+   files you changed. Never weaken, skip or delete a test, or disable a check.
 5. **Self-review your diff** (`git diff`) against `engineering-standards` before reporting: error paths,
    validation, logging without personal data, bounded queries and loops, no dead or debug code.
 6. If what you built differs from the plan or its diagrams, say exactly what changed and why.
@@ -43,6 +45,7 @@ TESTS: <added> added; part suite: <passed>/<total>
 DEVIATIONS: none | <what and why>
 MANUAL CHECKS: none | <what a human must check>
 RISKS: none | <anything a reviewer should look at first>
+NEW REUSABLE: none | <path — what to reuse it for> (new modules, helpers, fixtures; one line each)
 ```
 
 Afterwards, add to your memory only repo lessons that would have saved you time (a helper found late, a test
