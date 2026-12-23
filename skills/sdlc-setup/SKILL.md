@@ -9,7 +9,7 @@ Ask, save, confirm. Never change code. If `.claude/sdlc-settings.md` exists, sho
 the defaults and change only what the user changes.
 
 ## 1. Ask (use the AskUserQuestion tool; in plain text if it is not available)
-Ask in two rounds of at most 4 questions each. Use multi-select for the agent and feature questions,
+Ask in three rounds of at most 4 questions each. Use multi-select for the agent and feature questions,
 with every option selected by default (the user unticks what they do not want).
 
 **Round 1**
@@ -26,8 +26,20 @@ with every option selected by default (the user unticks what they do not want).
 1. "Stories per autopilot run?" (number, 1–5, default 2).
 2. "Pause autopilot when this many PRs wait for your review?" (number, 1–6, default 3).
 3. "Phone notifications?" — ntfy (needs `CLAUDE_NTFY_TOPIC`), none.
-4. "Which areas must always stop and ask you?" — money and payments, identity and permissions,
-   personal data, security and CI (multi-select, all selected by default).
+4. "When the plan has open questions?" — `Decide with Claude's recommendation and list them in the PR
+   (Recommended)`: no waiting; you correct anything in the PR review. `Stop and ask on sensitive areas`:
+   money, permissions, personal data and security questions wait for your answer on the issue.
+
+**Round 3**
+1. "Token budget per story? Autopilot parks a story as a draft PR and notifies you when it reaches this;
+   it never skips checks to stay under it." — `150k small / 300k other (Recommended)`,
+   `100k small / 200k other`, `200k small / 400k other`, `No limit`.
+2. "Hand coding to Antigravity CLI when Claude usage is high? Claude still plans, reviews and verifies." —
+   `Off (Recommended until set up)`, `At 70%`, `At 60%`, `At 80%`. If on, show the one-time setup from the
+   `helper-coder` skill, ask which parts it may build (default: backend, web, other) and add
+   `templates/AGENTS.md` to the repo in the settings PR.
+3. (Only if question 2 is on) "Use OpenCode with a free model as the last option from 90%? Free models may use
+   your code for training." — `Off (Recommended)`, `On`. If on, show setup step 5 of `helper-coder`.
 
 If the user turns off `code-reviewer` or `security-reviewer`, say once, in one line, what is lost
 ("no automatic security review; you are the only check on sensitive changes") and accept the answer.
@@ -42,8 +54,12 @@ Parts: backend, web, mobile
 Extras: design-diagrams on; ui-mocks on; learn-from-reviews on; repo-map on
 Stories per run: 2
 Max PRs waiting for review: 3
+Token budget per story: small 150k; medium or large 300k
+Helper coder: off
+Last-resort helper: off
 Notifications: ntfy
-Always ask about: money, identity and permissions, personal data, security and CI
+Planning questions: decide
+Sensitive areas: money, identity and permissions, personal data, security and CI
 ```
 
 Commit it in the next PR the agents open (or a small `chore: sdlc settings` PR if none is coming).

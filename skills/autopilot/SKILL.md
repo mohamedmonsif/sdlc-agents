@@ -24,10 +24,13 @@ Defaults for anything the file does not set:
 | Story procedure | The project's own story skill if it has one; otherwise `deliver-story` |
 | Check commands | The commands in `CLAUDE.md` or the README; ask once if none are found |
 | Quiet test command per part | The check commands with quiet flags (only failures and summaries) |
-| Always ask about | Money, identity and permissions, personal data, security and CI |
+| Planning questions | decide: choose Claude's recommendation, continue, list it in the PR's Decisions to check (`ask` = stop on sensitive questions) |
+| Sensitive areas | Money, identity and permissions, personal data, security and CI (their decisions are listed first) |
 | Skip labels | `needs-input`, `in-progress`, `blocked`, `wontfix`, plus any listed |
 | Stories per run | 2 |
 | Max PRs waiting for review | 3 |
+| Token budget per story | small 150k; medium or large 300k (`deliver-story` → Token budget) |
+| Helper coder | off (`helper-coder` skill: Antigravity CLI from 70% Claude usage, OpenCode free model from 90%) |
 | Notifications | ntfy if `CLAUDE_NTFY_TOPIC` is set, otherwise chat only |
 
 Only use agents and extras that are on. Never start an agent that is off.
@@ -36,6 +39,8 @@ Only use agents and extras that are on. Never start an agent that is off.
 In this order, at most 2 items per run (they count toward the stories-per-run limit):
 1. The user's open PRs with **changes requested** by a human: read the review comments, send them to the
    matching developer agent on that PR's branch, re-run the affected tests, push, reply to each comment.
+   A comment that overturns a decision: change the code, the tests and the spec line, and update the
+   Decisions to check line to `<question> → <human's answer> (changed by reviewer)`.
 2. The user's open PRs with **failing CI**: send only the failing lines to the matching developer, fix, push.
    Max 2 rounds per PR, then notify.
 
@@ -59,6 +64,11 @@ In this order, at most 2 items per run (they count toward the stories-per-run li
 - PRs waiting for review ≥ the max → stop and notify "Autopilot paused: N PRs waiting for your review: …".
 - Stories done this run = the limit → stop, notify a summary, and tell the user:
   "Type /clear, then autopilot, to start the next batch with a fresh context."
+- If `Helper coder` is on: Claude usage at 90% or more → do not start a new story (the current one is
+  finished with the last-resort helper); at 97% pause and notify `Autopilot paused: Claude at <n>%, resets <time>`
+  (`helper-coder` → The ladder).
+- A story that hits its token budget is parked as a draft PR labelled `over-budget` (`deliver-story` →
+  Token budget). It counts as waiting for review, and autopilot goes on to the next ready story.
 - Stop at once if continuing would mean weakening or skipping a test, disabling a check, or breaking any
   rule in the project's `CLAUDE.md`.
 
@@ -73,19 +83,21 @@ Subagents cannot start other subagents, so you are the lead for every story and 
 Before starting, re-check its dependencies (another session may have changed them).
 2. Deliver the story with the project's own story procedure if it has one, otherwise the `deliver-story`
    skill in `--auto` mode. Stay a thin lead: never read source code yourself; work from agent reports.
-3. A blocking question → it is on the issue with `needs-input`; notify and move to the next story that does
-   not depend on it.
+3. Questions do not stop a story in `decide` mode. Only in `ask` mode: a sensitive question → it is on the
+   issue with `needs-input`; notify and move to the next story that does not depend on it.
 4. Notify the result, then continue.
 
 ## 4. Notify
-Push only for: `PR ready: <ID> #<n> – <summary>`, `Question on <ID>: <question>`, `Autopilot paused: <reason>`,
+Push only for: `PR ready: <ID> #<n> – <summary> (<k> decisions to check)`, `Question on <ID>: <question>`, `Over budget: <ID> ~<used>k of <budget>k at <step> – draft #<n>`, `Helper failed on <ID>: <reason>`, `Autopilot paused: <reason>`,
 `Autopilot finished: <n> PRs opened`.
 If `CLAUDE_NTFY_TOPIC` is set: `curl -s -H "Title: <repo name>" -d "<message>" https://ntfy.sh/$CLAUDE_NTFY_TOPIC`.
 Always print the message in the chat too.
 
 ## 5. "continue autopilot"
 Check merged PRs and answered questions (remove `needs-input` once the human answered on the issue),
-rebuild the queue and go on.
+rebuild the queue and go on. A draft PR whose `over-budget` label the human removed is resumed from its
+checkpoint with a top-up of half the budget (or the amount the human wrote on the issue, e.g. "budget +200k");
+while the label is still on, leave it alone.
 
 ## 6. Maintenance (batched to save tokens)
 After every 5 merged stories (count from the last `chore: maintenance` PR), do one maintenance pass in a

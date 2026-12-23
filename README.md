@@ -1,4 +1,4 @@
-# sdlc-agents (v0.7.2)
+# sdlc-agents (v0.8.4)
 
 A reusable AI development team for any project: a lead that plans, builds in parallel, tests, reviews and
 opens one PR per story, plus the quality rules it works by.
@@ -30,6 +30,8 @@ opens one PR per story, plus the quality rules it works by.
 | spec-verifier | Haiku / low | Ticks every acceptance criterion, runs all tests once |
 
 ## How it saves tokens and works alone
+- Planning questions never stop a story: Claude picks its recommendation and lists it under **Decisions to check** in the PR; you overturn any of them in the review (`Planning questions: ask` restores stopping on sensitive questions).
+- Token budget per story (default 150k small, 300k other): over it, the story is parked as a draft PR and you are notified; checks are never skipped to stay under it.
 - The lead never reads code; agents return reports under 25–30 lines.
 - Agents read `.claude/repo-map.md` instead of exploring; `/update-knowledge` keeps it current.
 - Agents with memory save repo lessons in `.claude/agent-memory/` (commit this folder).
@@ -38,6 +40,12 @@ opens one PR per story, plus the quality rules it works by.
 - Tests run the quiet way: the full log goes to a file and agents read only failures and the summary.
   The full suite runs once per story; reviewers and the verifier reuse its result.
 - Every PR adds its new modules and helpers to the repo map, so the next story doesn't have to explore.
+
+## Hybrid mode (optional)
+When Claude plan usage reaches 70%, developer work goes to Antigravity CLI (`agy`); from 90%, OpenCode with a
+free model is the last option and only the current story is finished. Claude keeps planning, reviewing and
+verifying. At 97% autopilot pauses until usage resets. PC only.
+Setup: `skills/helper-coder/SKILL.md` → One-time setup, then `/sdlc-setup`.
 
 ## How it layers with a project
 The plugin holds rules true in any project. Each project keeps only what is special to it in `CLAUDE.md`,
@@ -81,7 +89,8 @@ Queue order: follow docs/specs/08-delivery-plan.md, then docs/specs/04-workstrea
 Story procedure: story-workflow skill
 Check commands: ./gradlew check; ./gradlew integrationTest; pnpm -r test
 Quiet test command per part: backend ./gradlew :backend:test -q; web pnpm --filter web test --silent
-Always ask about: money, KYC, identity, permissions, personal data, security, CI
+Planning questions: decide
+Sensitive areas: money, KYC, identity, permissions, personal data, security, CI
 Skip labels: needs-input, in-progress, parked, spec-removed
 Stories per run: 2
 Max PRs waiting for review: 3
