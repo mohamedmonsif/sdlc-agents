@@ -31,12 +31,15 @@ Decide; do not list options. One recommended design, with the reason, beats thre
    rollout (feature flag?) and rollback, migration order.
 8. **Risks:** security, personal data, money, data migration, compatibility — one line each, only real ones.
 9. **Human-only steps** (consoles, cloud resources, secrets) and every new dependency with an exact version.
-10. **Open questions.** Never invent business rules. Questions on money, permissions, authentication,
-    personal data or security are blocking. Other gaps: give a recommendation and mark it as an assumption.
+10. **Open questions → recommended decisions.** Never fill a gap silently. For every gap in the spec, give
+    the answer you recommend, one line on why, and the main alternative. Base it on the spec, existing code
+    and common practice for this kind of product. Mark questions on money, permissions, authentication,
+    personal data or security as `[SENSITIVE]`, and choose the safer option for them (stricter permission,
+    less personal data, no money moved without confirmation).
 11. If the story would pass ~800 changed lines (excluding tests and generated code), propose a split.
 
 Return Markdown under 150 lines (diagrams included). End with exactly one line: `OPEN QUESTIONS: none` or
-`OPEN QUESTIONS: <list>`.
+`OPEN QUESTIONS: <question> → RECOMMENDED: <answer> — <why>; alternative: <other> [SENSITIVE]; …`.
 
 Afterwards, add to your memory only what would make the next plan faster (where things live, surprises,
 unwritten conventions). Remove stale lines. Keep MEMORY.md under 100 lines.
