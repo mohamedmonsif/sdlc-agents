@@ -16,12 +16,17 @@ Subagents cannot start other subagents, so **you** start every agent below from 
 - Ask for short reports (developers under 25 lines, reviewers under 30).
 
 ## Token budget (stops runaway stories; never lowers quality)
-- Budget from `.claude/sdlc-settings.md` → `Token budget per story`; default **small 150k, medium or large
-  300k**. Size comes from step 1 (small = no planner). `none` turns this off.
+- Budget from `.claude/sdlc-settings.md` → `Token budget per story`; default **small 150k, medium 350k,
+  large 500k**. Size comes from step 1 (small = no planner). `none` turns this off.
 - **Count:** after every agent finishes, add the total tokens shown in its result to a running tally (your own
   lead turns are not included; they stay small because you never read code). Keep the tally in the checkpoint
   comment so a resumed session carries it on.
-- **Check before starting each agent**, never in the middle of one. If the tally is at or over the budget:
+- **The final check always runs:** about 40k of the budget is kept for the spec-verifier. The spec-verifier
+  is never held back by the budget; it runs even when the tally is over, so a parked story has always had
+  its final check (park after it, with its result in the draft PR).
+- **Check before starting each other agent**, never in the middle of one. If the tally plus the 40k kept
+  for the spec-verifier is at or over the budget: run the spec-verifier now if the code is complete
+  (otherwise skip it), then:
   1. Commit and push the work so far; open (or keep) a **draft** PR with the label `over-budget` (create the
      label if missing), with what is done, what is next, and the tally per step.
   2. Update the checkpoint, remove `in-progress`, notify
@@ -110,11 +115,46 @@ reviewer findings and fixes, assumptions, rollout and rollback notes, the ADR dr
 `[manual]` steps, and a 3–5 point review guide.
 End the PR description with one metrics line for the delivery dashboard (one line, valid JSON, no personal data):
 `<!-- sdlc-metrics {"story":"<ID>","size":"small|medium|large","tokens_k":{"plan":0,"build":0,"test":0,"review":0,"verify":0},"budget_k":0,"test_rounds":0,"review_rounds":0,"blockers":{"code":0,"security":0,"ui":0},"helper":"none|agy|opencode","decisions":0,"criteria":0,"criteria_met":0} -->`
-Never merge, approve, deploy, force-push or push to the default branch.
+Never approve, deploy, force-push or push to the default branch. Never merge, except in step 6b.
 
-Final report (under 15 lines): PR link, criteria met, manual checks, rounds used per step, token use.
+## 6b. Who reviews: auto-merge of non-critical stories (only if `Auto-merge: non-critical`)
+With `Auto-merge: off` (default), stop after step 6: the human reviews and merges every PR. Auto-merge also
+needs `code-reviewer` and `spec-verifier` on; if either is off, every story counts as critical.
+
+**Critical → the human reviews.** A story is critical if any of these is true:
+- it touches a sensitive area (the `Sensitive areas` setting), or the security-reviewer ran on it;
+- it has a `[SENSITIVE]` decision in Decisions to check;
+- it changes CI workflows, deployment or infrastructure, `.claude/`, `CLAUDE.md`, `AGENTS.md`, code owners,
+  or the check commands;
+- it adds or upgrades a dependency, or has a migration that drops, renames or rewrites existing data;
+- the last-resort helper (free model) built any of it;
+- it is parked over budget, a criterion is unmet, or a reviewer blocker is still open;
+- its issue has the label `critical`, or it is listed in `Always review` (story IDs, milestones or labels).
+Then: add the label `needs-human-review`, mark the PR ready, and notify
+`Review needed: <ID> #<n> – <reason it is critical> (<k> decisions to check)`. Stop; never merge it.
+
+**Not critical → the agents finish it.** Merge only when every one of these holds on the latest commit:
+1. code-reviewer (and ui-reviewer for UI changes) report no open blockers, and the spec-verifier ticked
+   every criterion with the full suite green;
+2. CI: every check on the PR is green. Wait for it (`gh api repos/<o>/<r>/commits/<sha>/check-runs`,
+   every 2 minutes, at most 30 minutes). A failure goes back to its developer (max 2 rounds), then the story
+   becomes critical with reason "CI failing". If the repo has no CI checks, the spec-verifier's full run counts;
+3. the branch is up to date with the default branch; if not, update it
+   (`gh api -X PUT repos/<o>/<r>/pulls/<n>/update-branch`) and go back to 2;
+4. no human has requested changes or commented since the PR opened (a human comment makes it critical).
+Then merge with the REST API (works in cloud sessions where GraphQL is blocked):
+`gh api -X PUT repos/<o>/<r>/pulls/<n>/merge -f merge_method=squash`, delete the branch, add the label
+`auto-merged`, and notify `Merged: <ID> #<n> – <summary> (<k> decisions to check)`. Decisions to check stay in
+the merged PR so the human can read them later. If GitHub refuses the merge, treat it as critical with the
+refusal as the reason. Never use admin or bypass merges, never disable or skip a check to get a merge.
+
+**After each auto-merge:** watch the default branch's CI for that commit (same polling). If it fails, stop
+auto-merging, notify `Main is red after #<n>: <failing check>`, and make the fix the next piece of work
+(its PR is critical).
+
+Final report (under 15 lines): PR link, merged or waiting for review (and why), criteria met, manual checks, rounds used per step, token use.
 ## 7. After merge: learn from the review (if `learn-from-reviews` is on; autopilot batches this every 5 merges)
-Read the human review comments on the merged PR (`gh pr view <n> --comments`). For each kind of mistake a
+Read the human review comments on the merged PR (`gh pr view <n> --comments`); for auto-merged PRs, also the human comments added after the merge. For each kind of mistake a
 human pointed out, propose a one-line rule for the right project skill or `CLAUDE.md`, so it does not happen
 again. A decision from **Decisions to check** that the human overturned becomes a rule too (so the planner
 recommends the right thing next time). Put the proposals in one small PR titled `chore: rules from review of #<n>`; never weaken existing rules.
