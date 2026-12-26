@@ -32,8 +32,8 @@ with every option selected by default (the user unticks what they do not want).
 
 **Round 3**
 1. "Token budget per story? Autopilot parks a story as a draft PR and notifies you when it reaches this;
-   it never skips checks to stay under it." — `150k small / 300k other (Recommended)`,
-   `100k small / 200k other`, `200k small / 400k other`, `No limit`.
+   it never skips checks to stay under it." — `150k / 350k / 500k by size (Recommended)`,
+   `100k / 250k / 400k`, `200k / 450k / 650k`, `No limit`.
 2. "Hand coding to Antigravity CLI when Claude usage is high? Claude still plans, reviews and verifies." —
    `Off (Recommended until set up)`, `At 70%`, `At 60%`, `At 80%`. If on, show the one-time setup from the
    `helper-coder` skill, ask which parts it may build (default: backend, web, other) and add
@@ -41,7 +41,14 @@ with every option selected by default (the user unticks what they do not want).
 3. (Only if question 2 is on) "Use OpenCode with a free model as the last option from 90%? Free models may use
    your code for training." — `Off (Recommended)`, `On`. If on, show setup step 5 of `helper-coder`.
 
-If the user turns off `code-reviewer` or `security-reviewer`, say once, in one line, what is lost
+4. "Who reviews PRs?" — `You review every PR (Recommended for a new project)`: agents never merge.
+   `You review critical stories only; agents merge the rest`: stories in sensitive areas, with sensitive
+   decisions, CI or dependency changes, or anything that went wrong wait for you; the others are merged by
+   the agents once CI and every reviewer agent pass (`deliver-story` step 6b). If chosen, ask which stories
+   must always wait for you (`Always review`: story IDs, milestones or labels; default none), and remind the
+   user that a project `CLAUDE.md` line saying "never merge" overrides this until they change it.
+
+If the user turns off `code-reviewer`, `security-reviewer` or `spec-verifier` while auto-merge is on, auto-merge is turned off (it needs them). Otherwise, if the user turns off `code-reviewer` or `security-reviewer`, say once, in one line, what is lost
 ("no automatic security review; you are the only check on sensitive changes") and accept the answer.
 
 ## 2. Save `.claude/sdlc-settings.md`
@@ -54,9 +61,11 @@ Parts: backend, web, mobile
 Extras: design-diagrams on; ui-mocks on; learn-from-reviews on; repo-map on
 Stories per run: 2
 Max PRs waiting for review: 3
-Token budget per story: small 150k; medium or large 300k
+Token budget per story: small 150k; medium 350k; large 500k
 Helper coder: off
 Last-resort helper: off
+Auto-merge: off
+Always review: none
 Notifications: ntfy
 Planning questions: decide
 Sensitive areas: money, identity and permissions, personal data, security and CI

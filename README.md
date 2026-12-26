@@ -1,4 +1,4 @@
-# sdlc-agents (v0.8.4)
+# sdlc-agents (v0.8.6)
 
 A reusable AI development team for any project: a lead that plans, builds in parallel, tests, reviews and
 opens one PR per story, plus the quality rules it works by.
@@ -31,7 +31,7 @@ opens one PR per story, plus the quality rules it works by.
 
 ## How it saves tokens and works alone
 - Planning questions never stop a story: Claude picks its recommendation and lists it under **Decisions to check** in the PR; you overturn any of them in the review (`Planning questions: ask` restores stopping on sensitive questions).
-- Token budget per story (default 150k small, 300k other): over it, the story is parked as a draft PR and you are notified; checks are never skipped to stay under it.
+- Token budget per story (default 150k small, 350k medium, 500k large): over it, the story is parked as a draft PR and you are notified; checks are never skipped, and the spec-verifier always runs before parking.
 - The lead never reads code; agents return reports under 25–30 lines.
 - Agents read `.claude/repo-map.md` instead of exploring; `/update-knowledge` keeps it current.
 - Agents with memory save repo lessons in `.claude/agent-memory/` (commit this folder).
@@ -46,6 +46,14 @@ When Claude plan usage reaches 70%, developer work goes to Antigravity CLI (`agy
 free model is the last option and only the current story is finished. Claude keeps planning, reviewing and
 verifying. At 97% autopilot pauses until usage resets. PC only.
 Setup: `skills/helper-coder/SKILL.md` → One-time setup, then `/sdlc-setup`.
+
+## Review only critical stories (optional)
+Set `Auto-merge: non-critical` (or answer "critical stories only" in `/sdlc-setup`). Stories in sensitive
+areas, with sensitive decisions, CI, infrastructure or dependency changes, or anything that went wrong
+(over budget, CI failing, unmet criterion) get `needs-human-review` and wait for you. The rest are merged by
+the agents (squash, REST API) once CI and every reviewer agent pass, labelled `auto-merged`. Comment on an
+auto-merged PR to get a follow-up fix PR. If main's CI goes red, auto-merging stops until it is fixed.
+A project `CLAUDE.md` that says "never merge" wins: change that line to turn this on.
 
 ## How it layers with a project
 The plugin holds rules true in any project. Each project keeps only what is special to it in `CLAUDE.md`,

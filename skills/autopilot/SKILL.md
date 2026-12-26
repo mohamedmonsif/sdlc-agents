@@ -29,7 +29,9 @@ Defaults for anything the file does not set:
 | Skip labels | `needs-input`, `in-progress`, `blocked`, `wontfix`, plus any listed |
 | Stories per run | 2 |
 | Max PRs waiting for review | 3 |
-| Token budget per story | small 150k; medium or large 300k (`deliver-story` → Token budget) |
+| Auto-merge | off (every PR waits for the human). `non-critical`: agents merge stories that are not critical (`deliver-story` step 6b) |
+| Always review | none (story IDs, milestones or labels that always wait for the human) |
+| Token budget per story | small 150k; medium 350k; large 500k (`deliver-story` → Token budget) |
 | Helper coder | off (`helper-coder` skill: Antigravity CLI from 70% Claude usage, OpenCode free model from 90%) |
 | Notifications | ntfy if `CLAUDE_NTFY_TOPIC` is set, otherwise chat only |
 
@@ -41,7 +43,12 @@ In this order, at most 2 items per run (they count toward the stories-per-run li
    matching developer agent on that PR's branch, re-run the affected tests, push, reply to each comment.
    A comment that overturns a decision: change the code, the tests and the spec line, and update the
    Decisions to check line to `<question> → <human's answer> (changed by reviewer)`.
-2. The user's open PRs with **failing CI**: send only the failing lines to the matching developer, fix, push.
+2. If `Auto-merge` is on: human comments on **auto-merged PRs** since the last run (one call:
+   `gh api "repos/<o>/<r>/issues/comments?since=<last run time>"`, keep those on PRs labelled `auto-merged`).
+   Each requested change becomes a small follow-up PR on a new branch (`fix-<ID>-<slug>`, `Fixes` the
+   comment's PR), handled like an overturned decision. Follow-up PRs are critical: the human reviews them.
+   Also, if the default branch's CI is red, fixing it comes first.
+3. The user's open PRs with **failing CI**: send only the failing lines to the matching developer, fix, push.
    Max 2 rounds per PR, then notify.
 
 ## 1b. Build the queue (dependency-aware)
@@ -61,7 +68,7 @@ In this order, at most 2 items per run (they count toward the stories-per-run li
 
 
 ## 2. Limits (check before each story)
-- PRs waiting for review ≥ the max → stop and notify "Autopilot paused: N PRs waiting for your review: …".
+- PRs waiting for the human's review ≥ the max (auto-merged PRs and PRs the agents will still merge do not count) → stop and notify "Autopilot paused: N PRs waiting for your review: …".
 - Stories done this run = the limit → stop, notify a summary, and tell the user:
   "Type /clear, then autopilot, to start the next batch with a fresh context."
 - If `Helper coder` is on: Claude usage at 90% or more → do not start a new story (the current one is
@@ -88,8 +95,8 @@ Before starting, re-check its dependencies (another session may have changed the
 4. Notify the result, then continue.
 
 ## 4. Notify
-Push only for: `PR ready: <ID> #<n> – <summary> (<k> decisions to check)`, `Question on <ID>: <question>`, `Over budget: <ID> ~<used>k of <budget>k at <step> – draft #<n>`, `Helper failed on <ID>: <reason>`, `Autopilot paused: <reason>`,
-`Autopilot finished: <n> PRs opened`.
+Push only for: `PR ready: <ID> #<n> – <summary> (<k> decisions to check)` (with auto-merge on: `Review needed: …` or `Merged: …`, `deliver-story` step 6b), `Main is red after #<n>: …`, `Question on <ID>: <question>`, `Over budget: <ID> ~<used>k of <budget>k at <step> – draft #<n>`, `Helper failed on <ID>: <reason>`, `Autopilot paused: <reason>`,
+`Autopilot finished: <m> merged, <r> waiting for your review`.
 If `CLAUDE_NTFY_TOPIC` is set: `curl -s -H "Title: <repo name>" -d "<message>" https://ntfy.sh/$CLAUDE_NTFY_TOPIC`.
 Always print the message in the chat too.
 
@@ -105,5 +112,6 @@ single PR titled `chore: maintenance`: rules from the human review comments of t
 `/update-knowledge`. Never do these after every single merge.
 
 ## Never
-Merge, approve, push to the default branch, force-push, or edit the project's Claude settings or
-code-owner files. Never run two developers on the same files.
+Approve, push to the default branch, force-push, or edit the project's Claude settings or code-owner files.
+Merge only a non-critical story's own PR under `deliver-story` step 6b, with `Auto-merge: non-critical` set;
+never a critical one, a PR a human opened, or one with changes requested. Never run two developers on the same files.

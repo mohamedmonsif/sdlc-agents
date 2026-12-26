@@ -23,4 +23,5 @@ description: How to open a pull request — branch and commit names, size, descr
 Keep the text part under ~80 lines (diagrams and screenshots not counted): reviewers read it first.
 5. **Labels:** set them when creating the PR (`gh pr create --label …`); open as draft while CI runs.
 6. **Review:** reviewer agents first, then the human. Answer every comment with a change or a reason.
-   Never resolve a human's thread yourself. Never merge or approve your own PR.
+   Never resolve a human's thread yourself. Never approve. Never merge, except a non-critical story with
+   `Auto-merge: non-critical` (`deliver-story` step 6b).
