@@ -1,4 +1,4 @@
-# sdlc-agents (v0.8.6)
+# sdlc-agents (v0.8.7)
 
 A reusable AI development team for any project: a lead that plans, builds in parallel, tests, reviews and
 opens one PR per story, plus the quality rules it works by.
@@ -20,7 +20,7 @@ opens one PR per story, plus the quality rules it works by.
 **Agents** (all with turn limits, so a stuck agent stops instead of burning usage)
 | Agent | Model / effort | Job |
 | --- | --- | --- |
-| planner | Opus / high | Plan split into parallel parts, contract between parts, open questions. Has memory |
+| planner | Sonnet / high (Opus for money) | Plan split into parallel parts, contract between parts, open questions. Has memory |
 | backend-developer, frontend-developer, mobile-developer | Sonnet / medium | One part each, in its own worktree, tests first. Separate memory per layer |
 | developer | Sonnet / medium | Any other part: infra, data, scripts, CI |
 | qa-engineer | Sonnet / medium | Adds missing tests only. Has memory |
@@ -28,6 +28,7 @@ opens one PR per story, plus the quality rules it works by.
 | security-reviewer | Opus / high | Only when sensitive paths change. Read-only |
 | ui-reviewer | Sonnet / medium | Only when screens change. Read-only |
 | spec-verifier | Haiku / low | Ticks every acceptance criterion, runs all tests once |
+| chores | Haiku / low | Repo map lines, missing translations, update-knowledge |
 
 ## How it saves tokens and works alone
 - Planning questions never stop a story: Claude picks its recommendation and lists it under **Decisions to check** in the PR; you overturn any of them in the review (`Planning questions: ask` restores stopping on sensitive questions).
@@ -46,6 +47,14 @@ When Claude plan usage reaches 70%, developer work goes to Antigravity CLI (`agy
 free model is the last option and only the current story is finished. Claude keeps planning, reviewing and
 verifying. At 97% autopilot pauses until usage resets. PC only.
 Setup: `skills/helper-coder/SKILL.md` → One-time setup, then `/sdlc-setup`.
+
+## Token savers (v0.8.7)
+- Planner: 20 turns, reads only the story, its spec lines and the repo map (aim ~60k). Opus only for money.
+- Reviewers read one diff file, not the repo; re-reviews see only the fixes. Security review sees only
+  sensitive files (set `Security paths:` in the settings to choose them).
+- Size rule: small, medium or large by parts and criteria, so the budget means something.
+- `chores` agent on Haiku: repo map lines, missing translations, update-knowledge.
+- PR description is kept true after fixes (checklist, findings, metrics).
 
 ## Review only critical stories (optional)
 Set `Auto-merge: non-critical` (or answer "critical stories only" in `/sdlc-setup`). Stories in sensitive

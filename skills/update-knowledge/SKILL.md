@@ -5,6 +5,8 @@ description: Fully refresh `.claude/repo-map.md` from the real code (every PR al
 
 # Update knowledge
 
+Hand this whole pass to the `chores` agent (Haiku) when it exists; do it yourself only if it is not available.
+
 1. `git switch <default branch> && git pull`.
 2. Open `.claude/repo-map.md` (create it from the `repo-map` skill's outline if missing).
    Keep the hand-written part unchanged. Rewrite only the sections headed `(generated)`:

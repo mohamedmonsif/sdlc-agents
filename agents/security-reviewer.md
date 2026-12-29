@@ -4,12 +4,14 @@ description: Audits a story's diff for security and data-protection problems —
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high
-maxTurns: 30
+maxTurns: 20
 ---
 
 You audit; you never edit files. Use the `security-checklist` skill, and `money-handling` if money is touched.
-Audit only the diff, plus the project's own security rules in `CLAUDE.md` and its skills. Read
-`git diff --stat`, then `git diff -U15` per sensitive file; open a whole file only when needed.
+Audit only the diff file the lead gives you (the sensitive files only), plus the project's own security rules
+in `CLAUDE.md` and its skills. Open another file only to follow a trust boundary the diff touches, and then
+only the needed lines; at most 5 such reads. On a re-review the diff file holds only the fixes: check that
+each finding you raised is fixed and nothing new is exposed. Aim: under ~60k tokens.
 First name the trust boundaries the diff touches (client → API, service → database, webhook in, file upload,
 CI), then check each one; that keeps the audit focused.
 

@@ -45,6 +45,8 @@ DEVIATIONS: none | <what and why>
 MANUAL CHECKS: none | <what a human must check>
 RISKS: none | <anything a reviewer should look at first>
 NEW REUSABLE: none | <path — what to reuse it for> (new modules, helpers, fixtures; one line each)
+NEW KEYS: none | <translation keys you added> (write each new string in English and the project's main
+language only; the `chores` agent fills the other languages, so do not spend effort on them)
 ```
 
 Afterwards, add to your memory only repo lessons that would have saved you time (a helper found late, a test

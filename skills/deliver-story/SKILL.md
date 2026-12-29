@@ -12,12 +12,15 @@ Subagents cannot start other subagents, so **you** start every agent below from 
 ## Save tokens
 - **Never read source code yourself.** Work from subagent reports and test output.
 - Give each subagent only what it needs: story ID, its plan section, the contract, its criteria, its worktree.
-  Reviewers get the base branch, the criteria, the test summary and the changed-file list, never the whole plan.
+  Reviewers get a diff file, the criteria, the test summary and the plan's diagrams, never the whole plan.
 - Ask for short reports (developers under 25 lines, reviewers under 30).
 
 ## Token budget (stops runaway stories; never lowers quality)
 - Budget from `.claude/sdlc-settings.md` → `Token budget per story`; default **small 150k, medium 350k,
-  large 500k**. Size comes from step 1 (small = no planner). `none` turns this off.
+  large 500k**. `none` turns this off.
+- **Size** (the planner reports it; you check it): **small** = one part, under ~150 changed lines (no planner);
+  **medium** = one or two parts and at most 5 criteria; **large** = 3+ parts, 6+ criteria, or money moves.
+  Never call a story large just because it is important.
 - **Count:** after every agent finishes, add the total tokens shown in its result to a running tally (your own
   lead turns are not included; they stay small because you never read code). Keep the tally in the checkpoint
   comment so a resumed session carries it on.
@@ -54,8 +57,8 @@ Subagents cannot start other subagents, so **you** start every agent below from 
 - Small story (one part, under ~150 lines): skip the planner; write a 10-line plan into the PR description,
   with a diagram if it helps (`design-diagrams` skill).
 - Otherwise run the `planner` agent (Sonnet); if the planner is off, write a short plan yourself from the
-  spec (parts, files, criteria → tests, risks). Start it with the model set to Opus only for sensitive-area
-  stories (money, permissions, authentication, personal data, security) or stories with 3+ parts.
+  spec (parts, files, criteria → tests, risks). Start it with the model set to Opus only when the story moves
+  money; otherwise Sonnet. Pass the planner only the story ID and its spec path.
 - Missing dependency → stop and report.
 - **Open questions** — `Planning questions` in the settings (default **decide**):
   - `decide`: take every RECOMMENDED answer and continue; never stop for a question. Record each one for
@@ -85,13 +88,20 @@ the same steps 3–6.
 - Send each failure to the owning developer with only the failure lines. **Max 3 rounds.**
 
 ## 4. Review (run the needed reviewers at the same time)
-- `code-reviewer` (if on), passing it the test summary.
-- If the diff changes screens, styles or translation files: `ui-reviewer` (if on).
-- If on, and the diff touches a sensitive area (the project's list; default: authentication, permissions, personal
-  data, money, files, external calls, infrastructure, CI): `security-reviewer`. Otherwise write
-  "security review skipped: no sensitive paths" in the PR.
-- Send BLOCKERs to the owning developer; re-run only that part's tests and only the reviewer that raised it.
-  **Max 2 rounds**, then open a draft PR listing what remains.
+**Diff files (you make them; you do not read them):**
+`git diff -U10 <base>...HEAD -- . ':(exclude)*lock*' ':(exclude)**/generated/**' ':(exclude)**/__snapshots__/**' ':(exclude)docs/pr-assets/**' > /tmp/<id>-review.diff`.
+For the security reviewer, the same command limited to the **sensitive files** → `/tmp/<id>-security.diff`.
+Sensitive files: those matching `Security paths` in the settings; if not set, files whose path names
+authentication, login, session, token, permission, role, security, crypto, payment, money, price, tax, ledger,
+sync, upload or import, plus migrations, CI, Docker and infrastructure files. A file is not sensitive just
+because it carries a tenant id or an ownership check that follows an existing pattern.
+- `code-reviewer` (if on): the review diff, the criteria, the test summary, the plan's diagrams.
+- If the diff changes screens, styles or translation files: `ui-reviewer` (if on), with only those files' diff.
+- If on, and the security diff is not empty: `security-reviewer` with the security diff. Otherwise write
+  "security review skipped: no sensitive files" in the PR.
+- Send BLOCKERs to the owning developer; re-run only that part's tests. **Re-review only the fixes:** note the
+  commit each reviewer saw, give the reviewer that raised a blocker only `git diff <that commit>..HEAD` (same
+  exclusions), never the whole diff again. **Max 2 rounds**, then open a draft PR listing what remains.
 - `qa-engineer` (if on) runs **only** when one of these is true, never by default:
   the spec-verifier (or your criteria check) finds a criterion without a test; a developer reports a
   criterion as not tested; the story has 3+ parts; or the story touches money. Then run it once, telling it
@@ -103,8 +113,9 @@ does not re-run tests or re-derive the mapping. Any `[ ]` goes back to its devel
 
 ## 6. Pull request (`open-pr` skill)
 If `ui-mocks` is on, for UI stories take the Built screenshots and add the Design vs Built section (`ui-mocks` skill).
-Add each developer's NEW REUSABLE lines to `.claude/repo-map.md` → Code map in the same PR (one line each,
-no other map changes), so the next story starts with a current map.
+Run the `chores` agent (Haiku) once, before pushing, with: the developers' NEW REUSABLE lines (it adds them to
+`.claude/repo-map.md` → Code map, one line each) and the list of translation keys added in this story (it fills
+the project's other languages from the English text). Skip it when there is nothing for it to do.
 If `design-diagrams` is on, first update the plan's diagrams with the developers' reported changes (`design-diagrams` skill), so they match what was built.
 If any decisions were made: put a **Decisions to check** section at the top of the PR description, one
 line each (`<question> → <chosen> — <why>; alternative: <other>`), `[SENSITIVE]` ones first, and end it with
@@ -115,6 +126,10 @@ reviewer findings and fixes, assumptions, rollout and rollback notes, the ADR dr
 `[manual]` steps, and a 3–5 point review guide.
 End the PR description with one metrics line for the delivery dashboard (one line, valid JSON, no personal data):
 `<!-- sdlc-metrics {"story":"<ID>","size":"small|medium|large","tokens_k":{"plan":0,"build":0,"test":0,"review":0,"verify":0},"budget_k":0,"test_rounds":0,"review_rounds":0,"blockers":{"code":0,"security":0,"ui":0},"helper":"none|agy|opencode","decisions":0,"criteria":0,"criteria_met":0} -->`
+**Keep the PR true:** whenever code changes after the PR is opened (review fixes, CI fixes, human comments),
+re-run the spec-verifier on the changes only, then update the criteria checklist, the reviewer findings, the
+Token use line and the metrics line in the PR description (`gh api -X PATCH repos/<o>/<r>/pulls/<n> -f body=…`).
+A PR must never show unticked criteria or open blockers that are already fixed.
 Never approve, deploy, force-push or push to the default branch. Never merge, except in step 6b.
 
 ## 6b. Who reviews: auto-merge of non-critical stories (only if `Auto-merge: non-critical`)

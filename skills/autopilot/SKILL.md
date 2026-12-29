@@ -26,6 +26,7 @@ Defaults for anything the file does not set:
 | Quiet test command per part | The check commands with quiet flags (only failures and summaries) |
 | Planning questions | decide: choose Claude's recommendation, continue, list it in the PR's Decisions to check (`ask` = stop on sensitive questions) |
 | Sensitive areas | Money, identity and permissions, personal data, security and CI (their decisions are listed first) |
+| Security paths | Detected by file name (`deliver-story` step 4): auth, permissions, security, money, tax, sync, uploads, migrations, CI, infrastructure |
 | Skip labels | `needs-input`, `in-progress`, `blocked`, `wontfix`, plus any listed |
 | Stories per run | 2 |
 | Max PRs waiting for review | 3 |
